@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Target - Sports Psychology Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+            cursor: crosshair;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .score {
+            margin-bottom: 10px;
+        }
+
+        .crosshair {
+            position: fixed;
+            width: 30px;
+            height: 30px;
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+        }
+
+        .crosshair::before,
+        .crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .crosshair::before {
+            width: 2px;
+            height: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .crosshair::after {
+            width: 30px;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .target {
+            position: absolute;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: crosshair;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 3px solid #fff;
+            transition: all 0.1s ease;
+            user-select: none;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .target:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(2deg); }
+            50% { transform: translateY(0px) rotate(0deg); }
+            75% { transform: translateY(-5px) rotate(-2deg); }
+        }
+
+        .explosion {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffd700, #ff6b6b, transparent);
+            animation: explode 0.5s ease-out forwards;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #ffd700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle 0.8s ease-out forwards;
+        }
+
+        @keyframes particle {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0) translate(var(--dx), var(--dy));
+                opacity: 0;
+            }
+        }
+
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            color: white;
+            text-align: center;
+        }
+
+        .splash-content {
+            animation: fadeInUp 1.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            color: white;
+            text-align: center;
+        }
+
+        .start-screen h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .start-screen p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 200;
+            display: none;
+        }
+
+        .game-over h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="splash-screen" id="splashScreen">
+            <div class="splash-content">
+                <h1 style="font-size: 4rem; color: #ffd700; margin-bottom: 20px; text-shadow: 3px 3px 6px rgba(0,0,0,0.7); font-weight: bold;">🎯 FOCUS TARGET</h1>
+                <div style="background: linear-gradient(45deg, #667eea, #764ba2); padding: 40px; border-radius: 20px; margin: 30px 0; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
+                    <p style="font-size: 1.3rem; color: white; margin-bottom: 15px;">Featuring</p>
+                    <h2 style="font-size: 2.2rem; color: #ffed4e; font-weight: bold; margin-bottom: 10px;">Samruddhi Sonar</h2>
+                    <p style="font-size: 1.3rem; color: #e0e0e0; font-style: italic;">Sports Psychologist</p>
+                </div>
+                <button class="start-btn" onclick="showMainMenu()" style="margin-top: 30px; animation: pulse 2s infinite;">Continue</button>
+                <p style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 0.9rem; color: rgba(255,255,255,0.7); text-align: center;">Game Designed by I LIKE DESIGNS</p>
+            </div>
+        </div>
+
+        <div class="start-screen" id="startScreen" style="display: none;">
+            <h1>🎯 Focus Target</h1>
+            <p>Blast away negative thoughts and behaviors! Click on the floating targets to eliminate stress, negativity, and passive behavior from your life. The faster you shoot, the higher your score!</p>
+            <button class="start-btn" onclick="startGame()">Start Shooting!</button>
+        </div>
+
+        <div class="hud">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="targets-left">Targets: <span id="targetsLeft">15</span></div>
+            <div class="level">Level: <span id="currentLevel">1</span></div>
+            <div class="level-progress">Progress: <span id="levelProgress">0</span>/<span id="levelTarget">1500</span></div>
+        </div>
+
+        <div class="crosshair" id="crosshair"></div>
+
+        <div class="game-over" id="gameOver">
+            <h2 id="gameOverTitle">🎉 Mission Complete!</h2>
+            <p id="gameOverMessage">You've successfully eliminated all negative thoughts!</p>
+            <div id="motivationalQuote" style="background: linear-gradient(45deg, #ffd700, #ffed4e); color: #333; padding: 20px; border-radius: 15px; margin: 20px 0; font-style: italic; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);">
+                "Great work! You are doing amazing! Every negative thought you eliminate makes room for positivity and growth. Keep believing in yourself!"
+            </div>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button class="start-btn" id="gameOverButton" onclick="restartGame()">Play Again</button>
+        </div>
+
+        <div class="game-over" id="levelComplete" style="display: none;">
+            <h2>🌟 Level Complete!</h2>
+            <p id="levelCompleteMessage">Excellent work! You're getting stronger!</p>
+            <div id="levelQuote" style="background: linear-gradient(45deg, #4ecdc4, #44a08d); color: white; padding: 20px; border-radius: 15px; margin: 20px 0; font-style: italic; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(78, 205, 196, 0.3);">
+                "You're building mental strength with every target! Keep pushing forward!"
+            </div>
+            <p>Level Score: <span id="levelScore">0</span></p>
+            <p>Total Score: <span id="totalScore">0</span></p>
+            <button class="start-btn" onclick="nextLevel()">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        const negativeWords = [
+            "Stress", "Negativity", "Passive Behavior", "Self-Doubt", "Procrastination",
+            "Anxiety", "Pessimism", "Laziness", "Fear", "Worry", "Anger", "Frustration",
+            "Overwhelm", "Burnout", "Toxic Thoughts"
+        ];
+
+        let score = 0;
+        let totalScore = 0;
+        let targetsRemaining = 15;
+        let gameActive = false;
+        let targetInterval;
+        let currentLevel = 1;
+        let levelTargets = [15, 20, 25, 30, 35]; // Targets per level
+        let levelScoreTargets = [1500, 3000, 5000, 8000, 12000]; // Score needed to complete each level
+        let spawnRates = [1500, 1200, 1000, 800, 600]; // Target spawn rate per level (ms)
+        
+        const levelQuotes = [
+            "You're building mental strength with every target! Keep pushing forward!",
+            "Your focus is getting sharper! Negativity doesn't stand a chance!",
+            "Amazing progress! You're becoming unstoppable against stress!",
+            "Incredible resilience! You're mastering the art of positive thinking!",
+            "You're a true warrior against negativity! Nothing can hold you back!"
+        ];
+        
+        const finalQuotes = [
+            "Great work! You are doing amazing! Every negative thought you eliminate makes room for positivity and growth. Keep believing in yourself!",
+            "Outstanding! You've conquered all levels! Your mental strength is now unbreakable. You are capable of achieving anything!",
+            "Phenomenal achievement! You've mastered the art of eliminating negativity. Your positive mindset will lead you to great success!"
+        ];
+
+        // Custom crosshair
+        document.addEventListener('mousemove', (e) => {
+            const crosshair = document.getElementById('crosshair');
+            crosshair.style.left = e.clientX + 'px';
+            crosshair.style.top = e.clientY + 'px';
+        });
+
+        function showMainMenu() {
+            document.getElementById('splashScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'flex';
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameActive = true;
+            score = 0;
+            totalScore = 0;
+            currentLevel = 1;
+            targetsRemaining = levelTargets[currentLevel - 1];
+            updateHUD();
+            spawnTargets();
+        }
+
+        function spawnTargets() {
+            if (!gameActive) return;
+            
+            const spawnRate = spawnRates[currentLevel - 1] || 600;
+            targetInterval = setInterval(() => {
+                if (targetsRemaining > 0 && gameActive) {
+                    createTarget();
+                }
+            }, spawnRate);
+        }
+
+        function createTarget() {
+            const target = document.createElement('div');
+            target.className = 'target';
+            target.textContent = negativeWords[Math.floor(Math.random() * negativeWords.length)];
+            
+            // Random position
+            const x = Math.random() * (window.innerWidth - 200);
+            const y = Math.random() * (window.innerHeight - 100);
+            
+            target.style.left = x + 'px';
+            target.style.top = y + 'px';
+            
+            // Random movement direction
+            const moveX = (Math.random() - 0.5) * 2;
+            const moveY = (Math.random() - 0.5) * 2;
+            
+            target.addEventListener('click', () => shootTarget(target));
+            
+            document.querySelector('.game-container').appendChild(target);
+            
+            // Move target slowly
+            let posX = x;
+            let posY = y;
+            const moveInterval = setInterval(() => {
+                posX += moveX;
+                posY += moveY;
+                
+                // Bounce off edges
+                if (posX <= 0 || posX >= window.innerWidth - 200) {
+                    posX = Math.max(0, Math.min(window.innerWidth - 200, posX));
+                }
+                if (posY <= 0 || posY >= window.innerHeight - 100) {
+                    posY = Math.max(0, Math.min(window.innerHeight - 100, posY));
+                }
+                
+                target.style.left = posX + 'px';
+                target.style.top = posY + 'px';
+            }, 50);
+            
+            // Remove target after 8 seconds if not shot
+            setTimeout(() => {
+                if (target.parentNode) {
+                    target.remove();
+                    clearInterval(moveInterval);
+                }
+            }, 8000);
+        }
+
+        function shootTarget(target) {
+            if (!gameActive) return;
+            
+            const rect = target.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Create explosion effect
+            createExplosion(centerX, centerY);
+            
+            // Update score (higher points for higher levels)
+            const points = 100 + (currentLevel - 1) * 50;
+            score += points;
+            totalScore += points;
+            targetsRemaining--;
+            
+            // Remove target
+            target.remove();
+            
+            updateHUD();
+            
+            // Check level completion
+            if (targetsRemaining <= 0) {
+                checkLevelComplete();
+            }
+        }
+
+        function createExplosion(x, y) {
+            // Main explosion
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.style.left = (x - 50) + 'px';
+            explosion.style.top = (y - 50) + 'px';
+            document.querySelector('.game-container').appendChild(explosion);
+            
+            // Particles
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                
+                const angle = (i / 8) * Math.PI * 2;
+                const distance = 100;
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance;
+                
+                particle.style.setProperty('--dx', dx + 'px');
+                particle.style.setProperty('--dy', dy + 'px');
+                
+                document.querySelector('.game-container').appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 800);
+            }
+            
+            setTimeout(() => explosion.remove(), 500);
+        }
+
+        function updateHUD() {
+            document.getElementById('score').textContent = totalScore;
+            document.getElementById('targetsLeft').textContent = targetsRemaining;
+            document.getElementById('currentLevel').textContent = currentLevel;
+            document.getElementById('levelProgress').textContent = score;
+            document.getElementById('levelTarget').textContent = levelScoreTargets[currentLevel - 1] || 'MAX';
+        }
+
+        function checkLevelComplete() {
+            gameActive = false;
+            clearInterval(targetInterval);
+            
+            // Remove remaining targets
+            document.querySelectorAll('.target').forEach(target => target.remove());
+            
+            // Check if we've completed all levels
+            if (currentLevel >= levelTargets.length) {
+                endGame();
+            } else {
+                showLevelComplete();
+            }
+        }
+        
+        function showLevelComplete() {
+            document.getElementById('levelScore').textContent = score;
+            document.getElementById('totalScore').textContent = totalScore;
+            document.getElementById('levelQuote').textContent = levelQuotes[currentLevel - 1] || levelQuotes[0];
+            document.getElementById('levelComplete').style.display = 'block';
+        }
+        
+        function nextLevel() {
+            document.getElementById('levelComplete').style.display = 'none';
+            currentLevel++;
+            score = 0; // Reset level score
+            targetsRemaining = levelTargets[currentLevel - 1];
+            gameActive = true;
+            updateHUD();
+            spawnTargets();
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(targetInterval);
+            
+            // Remove remaining targets
+            document.querySelectorAll('.target').forEach(target => target.remove());
+            
+            // Show final game over screen
+            document.getElementById('finalScore').textContent = totalScore;
+            document.getElementById('gameOverTitle').textContent = '🏆 All Levels Complete!';
+            document.getElementById('gameOverMessage').textContent = 'You\'ve mastered all levels and conquered every negative thought!';
+            document.getElementById('motivationalQuote').textContent = finalQuotes[Math.floor(Math.random() * finalQuotes.length)];
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('levelComplete').style.display = 'none';
+            document.getElementById('splashScreen').style.display = 'flex';
+            document.getElementById('startScreen').style.display = 'none';
+            
+            // Reset all game variables
+            currentLevel = 1;
+            score = 0;
+            totalScore = 0;
+            targetsRemaining = levelTargets[0];
+            gameActive = false;
+            
+            // Clean up
+            document.querySelectorAll('.target, .explosion, .particle').forEach(el => el.remove());
+            clearInterval(targetInterval);
+        }
+
+        // Prevent context menu on right click
+        document.addEventListener('contextmenu', e => e.preventDefault());
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'974e5e8f2518b550',t:'MTc1NjE1OTMwMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
